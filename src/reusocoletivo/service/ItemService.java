@@ -4,108 +4,48 @@ import reusocoletivo.model.Categoria;
 import reusocoletivo.model.Item;
 import reusocoletivo.model.Usuario;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Scanner;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class ItemService {
-    private int proximoId = 1;
-    private Scanner scanner = new Scanner(System.in);
+    private int nextId = 1;
 
-    public void cadastrarItem(Usuario usuario) {
-        System.out.print("Nome do item: ");
-        String nome = scanner.nextLine();
+    public Item criarItem(String nome, Categoria categoria, String descricao, int quantidade) {
+        Item i = new Item(nextId++, nome, categoria, descricao, quantidade);
+        return i;
+    }
 
-        System.out.print("Descrição: ");
-        String descricao = scanner.nextLine();
-
-        System.out.print("Quantidade: ");
-        int quantidade = Integer.parseInt(scanner.nextLine());
-
-        System.out.println("Categoria:");
-        for (Categoria c : Categoria.values()) {
-            System.out.println("- " + c);
-        }
-        Categoria categoria = Categoria.valueOf(scanner.nextLine().toUpperCase());
-
-        Item item = new Item(proximoId++, nome, descricao, quantidade, categoria);
+    public void cadastrarItem(Usuario usuario, Item item) {
         usuario.adicionarItem(item);
-
-        System.out.println("Item cadastrado com sucesso.");
     }
 
-    public void editarItem(Usuario usuario) {
-        Item item = selecionarItem(usuario);
-        if (item == null) return;
-
-        System.out.print("Novo nome: ");
-        item.setNome(scanner.nextLine());
-
-        System.out.print("Nova descrição: ");
-        item.setDescricao(scanner.nextLine());
-
-        System.out.print("Nova quantidade: ");
-        item.setQuantidade(Integer.parseInt(scanner.nextLine()));
-
-        System.out.println("Nova categoria:");
-        for (Categoria c : Categoria.values()) {
-            System.out.println("- " + c);
-        }
-        item.setCategoria(Categoria.valueOf(scanner.nextLine().toUpperCase()));
-
-        System.out.println("Item editado.");
+    public boolean editarItem(Usuario usuario, int id, String novoNome, Categoria novaCategoria, String novaDescricao, Integer novaQuantidade) {
+        Optional<Item> oi = usuario.encontrarPorId(id);
+        if (oi.isEmpty()) return false;
+        Item it = oi.get();
+        if (novoNome != null && !novoNome.isBlank()) it.setNome(novoNome);
+        if (novaCategoria != null) it.setCategoria(novaCategoria);
+        if (novaDescricao != null) it.setDescricao(novaDescricao);
+        if (novaQuantidade != null) it.setQuantidade(novaQuantidade);
+        return true;
     }
 
-    public void removerItem(Usuario usuario) {
-        Item item = selecionarItem(usuario);
-        if (item == null) return;
-
-        usuario.removerItem(item);
-        System.out.println("Item removido.");
+    public boolean removerItem(Usuario usuario, int id) {
+        return usuario.removerPorId(id);
     }
 
-    public void listarItens(Usuario usuario) {
-        if (usuario.getItens().isEmpty()) {
-            System.out.println("Nenhum item cadastrado.");
-            return;
-        }
-
-        for (Item i : usuario.getItens()) {
-            System.out.println(i.getId() + " - " + i.getNome() + " (" + i.getCategoria() + ")");
-        }
+    public List<Item> listarItens(Usuario usuario) {
+        return new ArrayList<>(usuario.getItens());
     }
 
-    public void filtrarItens(Usuario usuario) {
-        if (usuario.getItens().isEmpty()) {
-            System.out.println("Nenhum item cadastrado.");
-            return;
-        }
-
-        Map<Categoria, Integer> contador = new HashMap<>();
-
-        for (Item i : usuario.getItens()) {
-            Categoria c = i.getCategoria();
-            contador.put(c, contador.getOrDefault(c, 0) + 1);
-        }
-
-        System.out.println("Quantidade de itens por categoria:");
-        for (Categoria c : contador.keySet()) {
-            System.out.println(c + ": " + contador.get(c));
-        }
+    public List<Item> filtrarPorCategoria(Usuario usuario, Categoria categoria) {
+        return usuario.getItens().stream()
+                .filter(i -> i.getCategoria() == categoria)
+                .collect(Collectors.toList());
     }
 
-    private Item selecionarItem(Usuario usuario) {
-        listarItens(usuario);
-        if (usuario.getItens().isEmpty()) return null;
-
-        System.out.print("Digite o ID do item: ");
-        int id = Integer.parseInt(scanner.nextLine());
-
-        for (Item i : usuario.getItens()) {
-            if (i.getId() == id) return i;
-        }
-
-        System.out.println("Item não encontrado.");
-        return null;
+    public Map<Categoria, Long> contarPorCategoria(Usuario usuario) {
+        return usuario.getItens().stream()
+                .collect(Collectors.groupingBy(Item::getCategoria, Collectors.counting()));
     }
 }
