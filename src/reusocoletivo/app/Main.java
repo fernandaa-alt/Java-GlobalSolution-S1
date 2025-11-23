@@ -19,7 +19,7 @@ public class Main {
             System.out.println("2) Editar Item");
             System.out.println("3) Remover Item");
             System.out.println("4) Ver meus itens cadastrados");
-            System.out.println("5) Filtrar Itens (por categoria) e mostrar quantidade por categoria");
+            System.out.println("5) Filtrar Itens");
             System.out.println("6) Sair");
             int opt = InputUtils.nextInt("Escolha uma opção: ");
             switch (opt) {
